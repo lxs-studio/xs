@@ -6,7 +6,7 @@
 
 在 Codex 里发送这句话。
 
-> 请把 https://github.com/01083704006k-create/xs 安装为个人技能 xs，保留仓库根目录的 SKILL.md 和配套资源。检查本机剪辑依赖，不覆盖已有工程。
+> 请把 https://github.com/lxs-studio/xs 安装为个人技能 xs，保留仓库根目录的 SKILL.md 和配套资源。检查本机剪辑依赖，不覆盖已有工程。
 
 也可把仓库下载解压，将含 SKILL.md 的文件夹命名为 xs，放入 ~/.codex/skills/。新开对话，输入 `$xs`。
 
