@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.srt
+.env*
+最终成片/
+work/

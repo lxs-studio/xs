@@ -1,0 +1,4 @@
+interface:
+  display_name: "xs · 访谈与直播精剪"
+  short_description: "从整场字幕选稿、原声精剪、暖金网页审片到确认后导出定稿视频"
+  default_prompt: "用 $xs 通读素材目录里的整场字幕，先交选稿，等我选定再剪。"

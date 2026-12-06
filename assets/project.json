@@ -1,0 +1,16 @@
+{
+  "brand":"LIN · INTERVIEW",
+  "title":"为什么越忙越穷？",
+  "subtitle":"忙了一整天，谁在为你买单？",
+  "identity":"LIN · IDENTITY",
+  "name":"小林",
+  "bio1":"独立设计师",
+  "bio2":"工作室主理人",
+  "shade":0.84,
+  "fadeAt":null,
+  "captions":[
+    {"start":0,"end":1,"text":"今天忙了一整天","word":"忙","beat":0.35},
+    {"start":1,"end":2,"text":"有几件事能收钱？","word":"收钱","beat":1.5}
+  ],
+  "cards":[{"start":0.4,"end":1.7,"text":"时间花在哪？"}]
+}

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>xs · 暖金审片</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111214;color:#f6f4ef;font:15px system-ui}
+main{display:flex;justify-content:center;align-items:center;gap:5vw;padding:3vh 4vw;min-height:100vh;flex-wrap:wrap}
+section{width:min(48vh,92vw)}article{position:relative;aspect-ratio:9/16;background:black}
+canvas,video{position:absolute;width:100%;height:100%}nav{display:flex;align-items:center;gap:12px;margin-top:10px}
+aside{width:min(350px,92vw)}h1{margin:8px 0 20px;font-size:25px}small,output{color:#e7cb92}
+label{display:block;color:#bbb;margin:9px 0;font-size:13px}
+input{width:100%;padding:9px;color:white;background:#222326;border:1px solid #444;border-radius:6px;font:15px system-ui;accent-color:#e7cb92}
+input[type=checkbox]{width:auto}button{cursor:pointer;background:#e7cb92;color:#211c13;border:none;border-radius:6px;padding:10px 14px;white-space:nowrap}output{display:block;margin:10px 0;overflow-wrap:anywhere}
+</style>
+<main><section><article><video playsinline preload="auto"></video><canvas width="1080" height="1920"></canvas></article>
+<nav><button id="play">播放</button><input aria-label="进度" id="seek" type="range" min="0" max="1" step="any" value="0"><span id="clock">0s</span></nav></section>
+<aside><small>xs &nbsp; / &nbsp; 暖金 B</small><h1>审片与定稿</h1><div id="fields"></div>
+<label><input type="checkbox" id="safe"> 显示遮挡参考（不导出）</label>
+<button id="save">保存当前版</button><output id="state">正在读取工程…</output></aside></main>
+<script>
+const $=s=>document.querySelector(s), v=$('video'), c=$('canvas'), g=c.getContext('2d')
+const gold='#efd49a', sans='"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif', song='"Songti SC","SimSun","Noto Serif CJK SC",serif'
+const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+function font(n,f=sans,w=400){g.font=w+' '+n+'px '+f}
+function width(s){return g.measureText(s).width}
+function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
+function ink(s,x,y,color='white',align='left'){
+  g.save();g.fillStyle=color;g.textAlign=align;g.shadowColor='#000d';g.shadowBlur=12;g.shadowOffsetY=3
+  g.fillText(s,x,y);g.restore()
+}
+function spread(s,x,y,w,color){
+  let chars=[...s], gap=(w-chars.reduce((a,k)=>a+width(k),0))/Math.max(1,chars.length-1)
+  if(gap<0)throw Error('英文或标题过长，请缩短或调整排版')
+  for(const k of chars){ink(k,x,y,color);x+=width(k)+gap}
+}
+function backing(w,y,h){
+  let a=g.createLinearGradient(540-w/2-30,0,540+w/2+30,0)
+  for(const [p,k] of [[0,0],[.09,.58],[.91,.58],[1,0]])a.addColorStop(p,'rgba(0,0,0,'+k+')')
+  rect(540-w/2-30,y-h/2,w+60,h,a)
+}
+function draw(p,t,guide=false){
+  g.clearRect(0,0,1080,1920);g.textBaseline='middle';g.globalAlpha=1
+  let a=g.createLinearGradient(0,0,0,1920)
+  for(const [y,k] of [[0,1],[.15,.84],[.34,0],[.61,0],[.79,.46],[1,1]])a.addColorStop(y,'rgba(0,0,0,'+k*p.shade+')')
+  rect(0,0,1080,1920,a)
+  font(18);spread(p.brand,72,306,Math.max(width(p.brand)+3*p.brand.length,1),'#ede8df')
+  if(width(p.brand)+3*p.brand.length>638)throw Error('顶部英文过长')
+  for(let i=0;i<36;i++)rect(760+i*7,300,1+i%4,12,'#fff9')
+  rect(72,322,936,1,'#fffa')
+  font(86,sans,900)
+  let tw=Math.min(934,width(p.title)+12*(p.title.length-1))
+  spread(p.title,540-tw/2,380,tw,'white')
+  font(46);if(width(p.subtitle)>918)throw Error('副标题过长')
+  backing(width(p.subtitle),478,77);ink(p.subtitle,540,478,'white','center')
+  g.globalAlpha=p.fadeAt==null?1:1-ease((t-p.fadeAt)/.55)
+  font(62,song);let nw=Math.max(width(p.name)+10,150)
+  if(nw>368)throw Error('姓名过长')
+  spread(p.name,826-nw,1218,nw,gold)
+  font(14);spread(p.identity,826-nw,1166,nw,gold)
+  rect(826-nw,1260,nw,1.6,gold)
+  font(22);for(const [i,s] of [p.bio1,p.bio2].entries()){
+    if(width(s)>382)throw Error('名片介绍过长')
+    ink(s,826,1286+31*i,'white','right')
+  }
+  g.globalAlpha=1
+  let b=p.cards.find(k=>k.start<=t&&t<k.end)
+  if(b){
+    g.globalAlpha=ease((t-b.start)/.22)*ease((b.end-t)/.2)
+    font(34,song)
+    let lines=b.text.split('\n')
+    if(lines.length>3||lines.some(s=>width(s)>340))throw Error('观点卡需要精简')
+    rect(980,650,2,lines.length*48,gold)
+    lines.forEach((s,i)=>ink(s,960,674+i*48,gold,'right'))
+    g.globalAlpha=1
+  }
+  let q=p.captions.find(k=>k.start<=t&&t<k.end)
+  if(q){
+    let lines=q.text.split('\n')
+    if(lines.length>2)throw Error('字幕超过两行')
+    lines.forEach((s,i)=>{
+      let y=1418+(i-(lines.length-1)/2)*72
+      let k=q.word?s.indexOf(q.word):-1, parts=k<0?[s]:[s.slice(0,k),q.word,s.slice(k+q.word.length)]
+      let dt=t-q.beat, active=k>=0&&dt>=0
+      let scale=active?1+.095*ease(dt/.14)-.07*ease((dt-.14)/.2):1
+      font(50,song);let sizes=parts.map((s,j)=>width(s)*(j===1?1.095:1))
+      let w=sizes.reduce((a,b)=>a+b,0),x=540-w/2
+      if(w>600)throw Error('请按语义断行或拆分字幕：'+s)
+      backing(w,y,72)
+      parts.forEach((s,j)=>{
+        let hot=j===1&&active
+        font(hot?50*scale:50,song)
+        ink(s,x+sizes[j]/2,y,hot?gold:'white','center')
+        if(hot)rect(x+5,y+30,(sizes[j]-10)*ease(dt/.26),2,gold)
+        x+=sizes[j]
+      })
+    })
+  }
+  if(guide)for(let r of [[0,0,1080,288],[850,850,230,650],[0,1500,1080,420]])rect(...r,'#fa515152')
+}
+window.frame=(p,i)=>{draw(p,i/30);return c.toDataURL().split(',')[1]}
+async function studio(){
+  let {p,rev}=await(await fetch('config')).json(),dirty=false
+  const status=$('#state'),saved=()=>status.textContent='已保存 · '+rev.slice(0,12)
+  const paint=()=>{try{draw(p,v.currentTime,$('#safe').checked)}catch(e){status.textContent=e.message}}
+  for(let [key,title] of Object.entries({brand:'顶部英文',title:'大标题',subtitle:'副标题',identity:'名片英文',name:'姓名',bio1:'介绍第一行',bio2:'介绍第二行',shade:'上下蒙版'})){
+    let l=document.createElement('label'),i=document.createElement('input')
+    l.textContent=title;i.id=key
+    if(key==='shade')Object.assign(i,{type:'range',min:0,max:1,step:.01})
+    i.value=p[key];l.append(i);$('#fields').append(l)
+    i.oninput=()=>{dirty=true;p[key]=key==='shade'?Number(i.value):i.value;status.textContent='修改尚未保存';paint()}
+  }
+  window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}}
+  $('#save').onclick=async()=>{
+    try{
+      for(let t of [0,...p.captions.map(k=>k.start),...p.cards.map(k=>k.start)])draw(p,t)
+      let body=JSON.stringify(p)
+      let res=await fetch('config',{method:'POST',headers:{'If-Match':rev},body})
+      if(!res.ok)throw Error(await res.text())
+      rev=await res.text();dirty=body!==JSON.stringify(p)
+      if(!dirty)saved()
+    }catch(e){status.textContent=e.message}
+    paint()
+  }
+  v.src='base.webm';v.onerror=()=>status.textContent='底片无法加载，请检查工程和浏览器'
+  $('#play').onclick=()=>v.paused?v.play():v.pause()
+  $('#seek').oninput=e=>{v.currentTime=e.target.value*v.duration}
+  function tick(){
+    $('#play').textContent=v.paused?'播放':'暂停'
+    $('#seek').value=v.currentTime/v.duration||0
+    $('#clock').textContent=v.currentTime.toFixed(1)+'s'
+    paint();requestAnimationFrame(tick)
+  }
+  saved();tick()
+}
+if(location.protocol==='http:')studio().catch(e=>$('#state').textContent=e.message)
+</script></html>
